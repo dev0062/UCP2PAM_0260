@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const { db } = require('../models');
 
 class HewanService {
@@ -14,8 +15,17 @@ class HewanService {
     }
   }
 
-  static async getAll() {
+  static async getAll(search) {
+    const where = {};
+    if (search && search.trim() !== '') {
+      const keyword = `%${search.trim()}%`;
+      where[Op.or] = [
+        { nama: { [Op.like]: keyword } },
+        { jenis: { [Op.like]: keyword } }
+      ];
+    }
     return await db.Hewan.findAll({
+      where,
       order: [['createdAt', 'DESC']]
     });
   }
