@@ -1,0 +1,140 @@
+package com.example.myapplication.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.myapplication.ui.theme.ForestGreenPrimary
+import com.example.myapplication.ui.theme.TextSecondary
+import com.example.myapplication.utils.PasswordValidationResult
+import com.example.myapplication.utils.ValidationUtils
+
+@Composable
+fun StatusBadge(status: String) {
+    val isTersedia = status.equals("Tersedia", ignoreCase = true)
+    val bgColor = if (isTersedia) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)
+    val textColor = if (isTersedia) Color(0xFF166534) else Color(0xFF991B1B)
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(bgColor)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = status,
+            color = textColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+fun PasswordChecklist(validation: PasswordValidationResult) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, start = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        PasswordRuleRow(met = validation.hasMinLength, text = "Minimal 8 karakter")
+        PasswordRuleRow(met = validation.hasUppercase, text = "Minimal 1 huruf besar (A-Z)")
+        PasswordRuleRow(met = validation.hasLowercase, text = "Minimal 1 huruf kecil (a-z)")
+        PasswordRuleRow(met = validation.hasDigit, text = "Minimal 1 angka (0-9)")
+    }
+}
+
+@Composable
+private fun PasswordRuleRow(met: Boolean, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = if (met) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (met) ForestGreenPrimary else TextSecondary,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            color = if (met) ForestGreenPrimary else TextSecondary,
+            fontWeight = if (met) FontWeight.Medium else FontWeight.Normal
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TanggalLahirCalendarField(
+    isoDate: String,
+    onDateSelected: (String) -> Unit
+) {
+    var showDatePicker by remember { mutableStateOf(false) }
+    val initialMillis = remember(isoDate) { ValidationUtils.isoDateToMillis(isoDate) }
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = if (isoDate.isBlank()) "" else ValidationUtils.formatTanggalDisplay(isoDate),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Tanggal Lahir") },
+            placeholder = { Text("Ketuk untuk memilih tanggal") },
+            trailingIcon = {
+                IconButton(onClick = { showDatePicker = true }) {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = "Pilih Tanggal Lahir",
+                        tint = ForestGreenPrimary
+                    )
+                }
+            },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable { showDatePicker = true }
+        )
+    }
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            onDateSelected(ValidationUtils.millisToIsoDate(millis))
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("Pilih", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Batal")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+}
