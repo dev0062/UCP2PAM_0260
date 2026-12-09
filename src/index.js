@@ -28,6 +28,10 @@ app.use('/api/v1', routes);
 connectDB();
 
 const PORT = process.env.PORT;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+// app.listen(PORT, () => {
+//   console.log(`Server running on port ${PORT}`);
+// });
+
+app.listen(PORT || 3000, '0.0.0.0', () => {
+  console.log(`Server running on port ${PORT || 3000}`);
 });
