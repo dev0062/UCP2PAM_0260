@@ -1,3 +1,59 @@
 <resources>
-    <string name="app_name">My Application</string>
+    <string name="app_name">TernakKU</string>
+
+    <!-- Halaman Login & Register -->
+    <string name="login_title">Masuk ke TernakKU</string>
+    <string name="login_subtitle">Sistem Manajemen Katalog Peternakan</string>
+    <string name="register_title">Daftar Akun Baru</string>
+    <string name="label_username">Username</string>
+    <string name="label_email">Email</string>
+    <string name="label_password">Password</string>
+    <string name="btn_login">Masuk</string>
+    <string name="btn_register">Daftar</string>
+    <string name="link_to_register">Belum punya akun? Daftar di sini</string>
+    <string name="link_to_login">Sudah punya akun? Masuk di sini</string>
+
+    <!-- Halaman Utama / Katalog Hewan -->
+    <string name="home_title">Katalog TernakKU</string>
+    <string name="search_placeholder">Cari nama atau jenis hewan…</string>
+    <string name="cd_search">Cari Hewan</string>
+    <string name="cd_clear_search">Hapus Pencarian</string>
+    <string name="cd_logout">Keluar Akun</string>
+    <string name="cd_add_hewan">Tambah Data Ternak</string>
+    <string name="cd_back">Kembali</string>
+    <string name="empty_hewan_list">Belum ada data hewan ternak.</string>
+    <string name="label_harga_prefix">Rp %d</string>
+    <string name="status_tersedia">Tersedia</string>
+    <string name="status_terjual">Terjual</string>
+
+    <!-- Halaman Detail Hewan -->
+    <string name="detail_title">Detail Hewan Ternak</string>
+    <string name="detail_nama">Nama Hewan</string>
+    <string name="detail_jenis">Jenis Hewan</string>
+    <string name="detail_tanggal_lahir">Tanggal Lahir</string>
+    <string name="detail_harga">Harga</string>
+    <string name="detail_status">Status</string>
+    <string name="btn_edit">Edit Data</string>
+    <string name="btn_delete">Hapus Data</string>
+    <string name="strip_kosong">-</string>
+
+    <!-- Dialog Konfirmasi Hapus & Logout -->
+    <string name="dialog_delete_title">Konfirmasi Hapus</string>
+    <string name="dialog_delete_message">Apakah Anda yakin ingin menghapus data hewan ternak ini?</string>
+    <string name="dialog_logout_title">Konfirmasi Keluar</string>
+    <string name="dialog_logout_message">Anda yakin ingin keluar dari akun?</string>
+    <string name="btn_confirm_yes">Ya</string>
+    <string name="btn_cancel">Batal</string>
+
+    <!-- Halaman Form Tambah & Edit -->
+    <string name="form_add_title">Tambah Hewan Ternak</string>
+    <string name="form_edit_title">Edit Hewan Ternak</string>
+    <string name="hint_tanggal_lahir">Format: YYYY-MM-DD (Opsional)</string>
+    <string name="btn_save">Simpan Data</string>
+    <string name="btn_update">Perbarui Data</string>
+
+    <!-- Validasi & Pesan Error Umum -->
+    <string name="error_empty_fields">Harap lengkapi semua kolom yang wajib diisi.</string>
+    <string name="error_invalid_price">Harga harus berupa angka yang valid.</string>
+    <string name="error_network">Gagal terhubung ke server. Periksa koneksi backend.</string>
 </resources>
