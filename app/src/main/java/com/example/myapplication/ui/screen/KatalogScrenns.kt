@@ -28,53 +28,46 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.model.Hewan
-import com.example.myapplication.model.HewanRequest
-import com.example.myapplication.network.RetrofitClient
 import com.example.myapplication.ui.components.StatusBadge
 import com.example.myapplication.ui.components.TanggalLahirCalendarField
 import com.example.myapplication.ui.theme.*
-import com.example.myapplication.utils.SessionManager
 import com.example.myapplication.utils.ValidationUtils
-import kotlinx.coroutines.launch
+import com.example.myapplication.viewmodel.HewanViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeKatalogScreen(
+    hewanViewModel: HewanViewModel,
     onNavigateToAdd: () -> Unit,
     onNavigateToDetail: (Int) -> Unit,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val sessionManager = remember { SessionManager(context) }
-
-    var hewanList by remember { mutableStateOf<List<Hewan>>(emptyList()) }
-    var searchQuery by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(true) }
+    val uiState = hewanViewModel.uiState
     var showLogoutDialog by remember { mutableStateOf(false) }
 
-    fun loadHewan(query: String = "") {
-        scope.launch {
-            isLoading = true
-            try {
-                val token = "Bearer ${sessionManager.getToken().orEmpty()}"
-                val response = RetrofitClient.instance.getAllHewan(
-                    token = token,
-                    search = query.takeIf { it.isNotBlank() }
-                )
-                if (response.isSuccessful) {
-                    hewanList = response.body()?.data ?: emptyList()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(context, "Gagal memuat katalog: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-            } finally {
-                isLoading = false
-            }
-        }
+    val allHewanList = uiState.allHewan
+    val searchQuery = uiState.searchQuery
+    val selectedStatusFilter = uiState.statusFilter
+    val isLoading = uiState.isLoading
+    val displayedHewanList = uiState.filteredHewan
+
+    val totalCount = allHewanList.size
+    val tersediaCount = remember(allHewanList) {
+        allHewanList.count { it.status.equals("tersedia", ignoreCase = true) }
+    }
+    val terjualCount = remember(allHewanList) {
+        allHewanList.count { it.status.equals("terjual", ignoreCase = true) }
     }
 
     LaunchedEffect(Unit) {
-        loadHewan()
+        hewanViewModel.fetchAllHewan()
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { msg ->
+            Toast.makeText(context, "Gagal memuat katalog: $msg", Toast.LENGTH_SHORT).show()
+        }
     }
 
     if (showLogoutDialog) {
@@ -85,7 +78,6 @@ fun HomeKatalogScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showLogoutDialog = false
-                    sessionManager.clearSession()
                     onLogout()
                 }) {
                     Text("Keluar", color = DangerRed, fontWeight = FontWeight.Bold)
@@ -136,19 +128,56 @@ fun HomeKatalogScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp)
         ) {
+            // Dashboard Ringkasan Jumlah Hewan, Tersedia, Terjual
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DashboardStatCard(
+                    title = "Total Hewan",
+                    count = totalCount,
+                    icon = Icons.Default.Pets,
+                    accentColor = ForestGreenPrimary,
+                    containerColor = ForestGreenContainer,
+                    isSelected = selectedStatusFilter == "Semua",
+                    onClick = { hewanViewModel.onStatusFilterChange("Semua") },
+                    modifier = Modifier.weight(1f)
+                )
+                DashboardStatCard(
+                    title = "Tersedia",
+                    count = tersediaCount,
+                    icon = Icons.Default.CheckCircle,
+                    accentColor = Color(0xFF1B5E20),
+                    containerColor = Color(0xFFE8F5E9),
+                    isSelected = selectedStatusFilter == "Tersedia",
+                    onClick = { hewanViewModel.onStatusFilterChange("Tersedia") },
+                    modifier = Modifier.weight(1f)
+                )
+                DashboardStatCard(
+                    title = "Terjual",
+                    count = terjualCount,
+                    icon = Icons.Default.Sell,
+                    accentColor = DangerRed,
+                    containerColor = Color(0xFFFFEBEE),
+                    isSelected = selectedStatusFilter == "Terjual",
+                    onClick = { hewanViewModel.onStatusFilterChange("Terjual") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = {
-                    searchQuery = it
-                    loadHewan(it)
+                    hewanViewModel.onSearchQueryChange(it)
                 },
                 placeholder = { Text("Cari nama atau jenis hewan...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = {
-                            searchQuery = ""
-                            loadHewan("")
+                            hewanViewModel.onSearchQueryChange("")
                         }) {
                             Icon(Icons.Default.Clear, contentDescription = "Hapus Pencarian")
                         }
@@ -162,16 +191,50 @@ fun HomeKatalogScreen(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 6.dp)
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            // Filter Chip Status (Semua / Tersedia / Terjual)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Semua", "Tersedia", "Terjual").forEach { statusOption ->
+                    val selected = selectedStatusFilter == statusOption
+                    FilterChip(
+                        selected = selected,
+                        onClick = { hewanViewModel.onStatusFilterChange(statusOption) },
+                        label = {
+                            Text(
+                                text = statusOption,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        },
+                        leadingIcon = if (selected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        } else null,
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = ForestGreenContainer,
+                            selectedLabelColor = ForestGreenPrimary,
+                            selectedLeadingIconColor = ForestGreenPrimary
+                        )
+                    )
+                }
+            }
 
             if (isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = ForestGreenPrimary)
                 }
-            } else if (hewanList.isEmpty()) {
+            } else if (displayedHewanList.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
@@ -181,7 +244,11 @@ fun HomeKatalogScreen(
                             modifier = Modifier.size(56.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Belum ada data hewan ternak", color = TextSecondary, fontSize = 15.sp)
+                        Text(
+                            text = if (selectedStatusFilter == "Semua") "Belum ada data hewan ternak" else "Tidak ada hewan dengan status $selectedStatusFilter",
+                            color = TextSecondary,
+                            fontSize = 15.sp
+                        )
                     }
                 }
             } else {
@@ -189,11 +256,66 @@ fun HomeKatalogScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
-                    items(hewanList, key = { it.id }) { hewan ->
+                    items(displayedHewanList, key = { it.id }) { hewan ->
                         HewanItemCard(hewan = hewan, onClick = { onNavigateToDetail(hewan.id) })
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DashboardStatCard(
+    title: String,
+    count: Int,
+    icon: ImageVector,
+    accentColor: Color,
+    containerColor: Color,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp),
+        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, accentColor) else null,
+        modifier = modifier.clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(containerColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accentColor,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = count.toString(),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = accentColor
+            )
+            Text(
+                text = title,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = TextSecondary
+            )
         }
     }
 }
@@ -271,36 +393,42 @@ private fun HewanItemCard(hewan: Hewan, onClick: () -> Unit) {
 @Composable
 fun DetailHewanScreen(
     hewanId: Int,
+    hewanViewModel: HewanViewModel,
     onBack: () -> Unit,
     onNavigateToEdit: (Int) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val sessionManager = remember { SessionManager(context) }
-
-    var hewan by remember { mutableStateOf<Hewan?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
-    var isDeleting by remember { mutableStateOf(false) }
+    val uiState = hewanViewModel.uiState
+    val hewan = uiState.selectedHewan
+    val isLoading = uiState.isLoading
+    val isDeleting = uiState.isDeleting
 
     // State untuk Pop-up Validasi Ulang Hapus
     var showDeleteDialog by remember { mutableStateOf(false) }
     var isDeleteConfirmed by remember { mutableStateOf(false) }
 
     // State untuk Pop-up Error jika gagal menghapus
-    var deleteErrorMessage by remember { mutableStateOf<String?>(null) }
+    val deleteErrorMessage = uiState.deleteErrorMessage
 
     LaunchedEffect(hewanId) {
-        isLoading = true
-        try {
-            val token = "Bearer ${sessionManager.getToken().orEmpty()}"
-            val response = RetrofitClient.instance.getHewanById(token, hewanId)
-            if (response.isSuccessful) {
-                hewan = response.body()?.data
-            }
-        } catch (e: Exception) {
-            Toast.makeText(context, "Gagal memuat detail: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-        } finally {
-            isLoading = false
+        hewanViewModel.clearDeleteState()
+        hewanViewModel.fetchHewanById(hewanId)
+    }
+
+    LaunchedEffect(uiState.deleteSuccess) {
+        if (uiState.deleteSuccess) {
+            showDeleteDialog = false
+            isDeleteConfirmed = false
+            hewanViewModel.clearDeleteState()
+            Toast.makeText(context, "Data hewan berhasil dihapus", Toast.LENGTH_SHORT).show()
+            onBack()
+        }
+    }
+
+    LaunchedEffect(deleteErrorMessage) {
+        if (deleteErrorMessage != null) {
+            showDeleteDialog = false
+            isDeleteConfirmed = false
         }
     }
 
@@ -398,29 +526,7 @@ fun DetailHewanScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        scope.launch {
-                            isDeleting = true
-                            try {
-                                val token = "Bearer ${sessionManager.getToken().orEmpty()}"
-                                val response = RetrofitClient.instance.deleteHewan(token, hewanId)
-                                if (response.isSuccessful) {
-                                    showDeleteDialog = false
-                                    isDeleteConfirmed = false
-                                    Toast.makeText(context, "Data hewan berhasil dihapus", Toast.LENGTH_SHORT).show()
-                                    onBack()
-                                } else {
-                                    showDeleteDialog = false
-                                    isDeleteConfirmed = false
-                                    deleteErrorMessage = "Server menolak penghapusan data (Kode ${response.code()})."
-                                }
-                            } catch (e: Exception) {
-                                showDeleteDialog = false
-                                isDeleteConfirmed = false
-                                deleteErrorMessage = "Gagal terhubung ke server: ${e.localizedMessage ?: "Periksa koneksi backend"}"
-                            } finally {
-                                isDeleting = false
-                            }
-                        }
+                        hewanViewModel.deleteHewan(hewanId)
                     },
                     enabled = isDeleteConfirmed && !isDeleting,
                     colors = ButtonDefaults.buttonColors(
@@ -460,14 +566,14 @@ fun DetailHewanScreen(
     // Pop-up Peringatan jika proses hapus gagal
     if (deleteErrorMessage != null) {
         AlertDialog(
-            onDismissRequest = { deleteErrorMessage = null },
+            onDismissRequest = { hewanViewModel.clearDeleteState() },
             icon = {
                 Icon(Icons.Default.Warning, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(32.dp))
             },
             title = { Text("Gagal Menghapus Data", fontWeight = FontWeight.Bold) },
             text = { Text(deleteErrorMessage.orEmpty(), fontSize = 14.sp, color = TextSecondary) },
             confirmButton = {
-                Button(onClick = { deleteErrorMessage = null }) {
+                Button(onClick = { hewanViewModel.clearDeleteState() }) {
                     Text("Tutup")
                 }
             },
@@ -628,11 +734,11 @@ private fun DetailInfoRow(
 @Composable
 fun FormHewanScreen(
     editHewanId: Int? = null,
+    hewanViewModel: HewanViewModel,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val sessionManager = remember { SessionManager(context) }
+    val uiState = hewanViewModel.uiState
     val isEditMode = editHewanId != null
 
     var namaHewan by remember { mutableStateOf("") }
@@ -640,7 +746,9 @@ fun FormHewanScreen(
     var tanggalLahirIso by remember { mutableStateOf("") }
     var hargaText by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Tersedia") }
-    var isLoading by remember { mutableStateOf(false) }
+    var didPopulateEdit by remember(editHewanId) { mutableStateOf(false) }
+
+    val isLoading = uiState.isLoading
 
     // State untuk Pop-up Peringatan Detail
     var warningTitle by remember { mutableStateOf<String?>(null) }
@@ -653,24 +761,52 @@ fun FormHewanScreen(
         warningDetails = details
     }
 
+    LaunchedEffect(Unit) {
+        hewanViewModel.resetOperationState()
+    }
+
     LaunchedEffect(editHewanId) {
         if (editHewanId != null) {
-            isLoading = true
-            try {
-                val token = "Bearer ${sessionManager.getToken().orEmpty()}"
-                val response = RetrofitClient.instance.getHewanById(token, editHewanId)
-                if (response.isSuccessful) {
-                    response.body()?.data?.let { existing ->
-                        namaHewan = existing.namaHewan
-                        jenisHewan = existing.jenisHewan
-                        tanggalLahirIso = existing.tanggalLahir?.take(10).orEmpty()
-                        hargaText = existing.harga.toString()
-                        status = existing.status
-                    }
+            hewanViewModel.fetchHewanById(editHewanId)
+        }
+    }
+
+    LaunchedEffect(uiState.selectedHewan, editHewanId) {
+        if (editHewanId != null && !didPopulateEdit) {
+            uiState.selectedHewan?.let { existing ->
+                if (existing.id == editHewanId) {
+                    namaHewan = existing.namaHewan
+                    jenisHewan = existing.jenisHewan
+                    tanggalLahirIso = existing.tanggalLahir?.take(10).orEmpty()
+                    hargaText = existing.harga.toString()
+                    status = existing.status
+                    didPopulateEdit = true
                 }
-            } finally {
-                isLoading = false
             }
+        }
+    }
+
+    LaunchedEffect(uiState.isOperationSuccess) {
+        if (uiState.isOperationSuccess) {
+            Toast.makeText(
+                context,
+                if (isEditMode) "Data berhasil diperbarui" else "Data berhasil disimpan",
+                Toast.LENGTH_SHORT
+            ).show()
+            hewanViewModel.resetOperationState()
+            onBack()
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { err ->
+            val (reason, details) = parseBackendError(400, err)
+            showWarning(
+                title = "Gagal Menyimpan Data",
+                reason = reason,
+                details = details.ifEmpty { listOf(err) }
+            )
+            hewanViewModel.resetOperationState()
         }
     }
 
@@ -912,49 +1048,24 @@ fun FormHewanScreen(
                         }
                     }
 
-                    scope.launch {
-                        isLoading = true
-                        try {
-                            val token = "Bearer ${sessionManager.getToken().orEmpty()}"
-                            val request = HewanRequest(
-                                nama = namaHewan.trim(),
-                                jenis = jenisHewan.trim(),
-                                tanggalLahir = tanggalLahirIso.takeIf { it.isNotBlank() },
-                                harga = hargaVal,
-                                status = status
-                            )
-                            val response = if (isEditMode) {
-                                RetrofitClient.instance.updateHewan(token, editHewanId!!, request)
-                            } else {
-                                RetrofitClient.instance.createHewan(token, request)
-                            }
-                            if (response.isSuccessful) {
-                                Toast.makeText(
-                                    context,
-                                    if (isEditMode) "Data berhasil diperbarui" else "Data berhasil disimpan",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                onBack()
-                            } else {
-                                val (reason, details) = parseBackendError(response.code(), response.errorBody()?.string())
-                                showWarning(
-                                    title = "Gagal Menyimpan Data (${response.code()})",
-                                    reason = reason,
-                                    details = details
-                                )
-                            }
-                        } catch (e: Exception) {
-                            showWarning(
-                                title = "Koneksi ke Server Terputus",
-                                reason = "Aplikasi tidak dapat mengirim data ke server backend.",
-                                details = listOf(
-                                    "Pastikan server Node.js (ternak-be) sedang berjalan di port 3000.",
-                                    "Detail teknis: ${e.localizedMessage ?: "Timeout"}"
-                                )
-                            )
-                        } finally {
-                            isLoading = false
-                        }
+                    val normalizedStatus = if (status.equals("terjual", ignoreCase = true)) "terjual" else "tersedia"
+                    if (isEditMode) {
+                        hewanViewModel.updateHewan(
+                            id = editHewanId!!,
+                            namaHewan = namaHewan.trim(),
+                            jenisHewan = jenisHewan.trim(),
+                            tanggalLahir = tanggalLahirIso.takeIf { it.isNotBlank() },
+                            harga = hargaVal,
+                            status = normalizedStatus
+                        )
+                    } else {
+                        hewanViewModel.createHewan(
+                            namaHewan = namaHewan.trim(),
+                            jenisHewan = jenisHewan.trim(),
+                            tanggalLahir = tanggalLahirIso.takeIf { it.isNotBlank() },
+                            harga = hargaVal,
+                            status = normalizedStatus
+                        )
                     }
                 },
                 enabled = !isLoading,
