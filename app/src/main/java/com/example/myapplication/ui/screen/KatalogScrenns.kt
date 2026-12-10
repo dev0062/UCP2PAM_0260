@@ -917,10 +917,19 @@ fun FormHewanScreen(
                 ) {
                     OutlinedTextField(
                         value = namaHewan,
-                        onValueChange = { namaHewan = it },
+                        onValueChange = { input ->
+                            if (input.length <= 60) namaHewan = input
+                        },
                         label = { Text("Nama Hewan") },
                         placeholder = { Text("Contoh: Sapi Limousin") },
                         leadingIcon = { Icon(Icons.Default.Pets, contentDescription = null) },
+                        supportingText = {
+                            Text(
+                                text = "${namaHewan.length}/60 karakter",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -928,10 +937,19 @@ fun FormHewanScreen(
 
                     OutlinedTextField(
                         value = jenisHewan,
-                        onValueChange = { jenisHewan = it },
+                        onValueChange = { input ->
+                            if (input.length <= 40) jenisHewan = input
+                        },
                         label = { Text("Jenis Hewan") },
                         placeholder = { Text("Contoh: Sapi / Kambing / Domba") },
                         leadingIcon = { Icon(Icons.Default.Category, contentDescription = null) },
+                        supportingText = {
+                            Text(
+                                text = "${jenisHewan.length}/40 karakter",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -943,11 +961,13 @@ fun FormHewanScreen(
                     )
 
                     Column {
+                        val parsedHarga = hargaText.toLongOrNull()
                         OutlinedTextField(
                             value = hargaText,
                             onValueChange = { input ->
-                                val digits = input.filter { it.isDigit() }
-                                if (digits.length <= 12) {
+                                val digits = input.filter { it.isDigit() }.trimStart('0')
+                                val value = digits.toLongOrNull()
+                                if (digits.isEmpty() || (value != null && value <= Int.MAX_VALUE.toLong())) {
                                     hargaText = digits
                                 }
                             },
@@ -955,20 +975,26 @@ fun FormHewanScreen(
                             placeholder = { Text("Contoh: 15000000") },
                             leadingIcon = { Icon(Icons.Default.Payments, contentDescription = null) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            supportingText = {
+                                if (parsedHarga != null && parsedHarga > 0) {
+                                    Text(
+                                        text = "Preview: ${ValidationUtils.formatRupiah(parsedHarga)}",
+                                        fontSize = 12.sp,
+                                        color = ForestGreenPrimary,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Wajib > Rp 0 (maks. Rp 2.147.483.647)",
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
+                            },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
-                        val parsedHarga = hargaText.toLongOrNull()
-                        if (parsedHarga != null && parsedHarga > 0) {
-                            Text(
-                                text = "Preview: ${ValidationUtils.formatRupiah(parsedHarga)}",
-                                fontSize = 12.sp,
-                                color = ForestGreenPrimary,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
-                            )
-                        }
                     }
 
                     Column {
@@ -1038,11 +1064,11 @@ fun FormHewanScreen(
                             )
                             return@Button
                         }
-                        hargaVal > 999_999_999_999L -> {
+                        hargaVal > Int.MAX_VALUE.toLong() -> {
                             showWarning(
                                 title = "Nominal Harga Melebihi Batas",
-                                reason = "Harga yang dimasukkan terlalu besar sehingga melebihi kapasitas penyimpanan database.",
-                                details = listOf("Maksimal nominal harga yang diizinkan adalah Rp 999.999.999.999 (12 digit).")
+                                reason = "Harga yang dimasukkan melebihi batas tipe integer database.",
+                                details = listOf("Maksimal nominal harga yang diizinkan adalah Rp 2.147.483.647.")
                             )
                             return@Button
                         }
@@ -1068,7 +1094,7 @@ fun FormHewanScreen(
                         )
                     }
                 },
-                enabled = !isLoading,
+                enabled = !isLoading && namaHewan.isNotBlank() && jenisHewan.isNotBlank() && (hargaText.toLongOrNull() ?: 0L) > 0L,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
