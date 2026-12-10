@@ -123,55 +123,47 @@ fun HomeKatalogScreen(
     Scaffold(
         containerColor = SoftBackground,
         topBar = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(EmeraldHeaderStart, TealHeaderEnd)
-                        )
-                    )
-                    .statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 14.dp)
-            ) {
+            Column(modifier = Modifier.background(Color.White)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(38.dp)
                                 .graphicsLayer {
                                     scaleX = headerIconScale
                                     scaleY = headerIconScale
                                 }
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.18f)),
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(ForestGreenContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Pets,
                                 contentDescription = null,
-                                tint = AmberContainer,
-                                modifier = Modifier.size(24.dp)
+                                tint = ForestGreenPrimary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         Column {
                             Text(
-                                text = "Katalog TernakKU",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = Color.White
+                                text = "TernakKU",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TextPrimary
                             )
                             Text(
-                                text = "Manajemen Data Hewan Ternak",
+                                text = "Katalog Peternakan",
                                 fontSize = 12.sp,
-                                color = Color.White.copy(alpha = 0.85f)
+                                color = TextSecondary
                             )
                         }
                     }
@@ -179,26 +171,30 @@ fun HomeKatalogScreen(
                     IconButton(
                         onClick = { showLogoutDialog = true },
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.16f))
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(SurfaceMuted)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Logout,
                             contentDescription = "Logout",
-                            tint = Color.White
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
+                HorizontalDivider(color = BorderSubtle, thickness = 1.dp)
             }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNavigateToAdd,
-                containerColor = AmberAccent,
+                containerColor = SlatePrimary,
                 contentColor = Color.White,
-                shape = RoundedCornerShape(16.dp),
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Tambah Ternak", fontWeight = FontWeight.Bold) }
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
+                shape = RoundedCornerShape(14.dp),
+                icon = { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                text = { Text("Tambah", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
             )
         }
     ) { padding ->
@@ -208,167 +204,153 @@ fun HomeKatalogScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp)
         ) {
-            // Dashboard Ringkasan Multi-Warna (Total = Teal, Tersedia = Emerald, Terjual = Coral)
-            Row(
+            // Bento Dashboard Ringkasan Minimalis (1 Kartu Bersih + Micro Progress Bar)
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = BorderStroke(1.dp, BorderSubtle),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(top = 14.dp, bottom = 10.dp)
             ) {
-                DashboardStatCard(
-                    title = "Total Hewan",
-                    count = totalCount,
-                    icon = Icons.Default.Pets,
-                    accentColor = TealAccent,
-                    containerColor = TealContainer,
-                    isSelected = selectedStatusFilter == "Semua",
-                    onClick = { hewanViewModel.onStatusFilterChange("Semua") },
-                    modifier = Modifier.weight(1f)
-                )
-                DashboardStatCard(
-                    title = "Tersedia",
-                    count = tersediaCount,
-                    icon = Icons.Default.CheckCircle,
-                    accentColor = ForestGreenPrimary,
-                    containerColor = ForestGreenContainer,
-                    isSelected = selectedStatusFilter == "Tersedia",
-                    onClick = { hewanViewModel.onStatusFilterChange("Tersedia") },
-                    modifier = Modifier.weight(1f)
-                )
-                DashboardStatCard(
-                    title = "Terjual",
-                    count = terjualCount,
-                    icon = Icons.Default.Sell,
-                    accentColor = DangerRed,
-                    containerColor = DangerContainer,
-                    isSelected = selectedStatusFilter == "Terjual",
-                    onClick = { hewanViewModel.onStatusFilterChange("Terjual") },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DashboardStatCard(
+                            title = "Total",
+                            count = totalCount,
+                            accentColor = SlatePrimary,
+                            isSelected = selectedStatusFilter == "Semua",
+                            onClick = { hewanViewModel.onStatusFilterChange("Semua") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        VerticalDivider(color = BorderSubtle, modifier = Modifier.padding(vertical = 4.dp))
+                        DashboardStatCard(
+                            title = "Tersedia",
+                            count = tersediaCount,
+                            accentColor = ForestGreenPrimary,
+                            isSelected = selectedStatusFilter == "Tersedia",
+                            onClick = { hewanViewModel.onStatusFilterChange("Tersedia") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        VerticalDivider(color = BorderSubtle, modifier = Modifier.padding(vertical = 4.dp))
+                        DashboardStatCard(
+                            title = "Terjual",
+                            count = terjualCount,
+                            accentColor = DangerRed,
+                            isSelected = selectedStatusFilter == "Terjual",
+                            onClick = { hewanViewModel.onStatusFilterChange("Terjual") },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
-            // Progress Bar Rasio Ketersediaan Ternak (Beranimasi)
-            if (totalCount > 0) {
-                val targetRatio = tersediaCount.toFloat() / totalCount.toFloat()
-                val animatedRatio by animateFloatAsState(
-                    targetValue = targetRatio,
-                    animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
-                    label = "stokRatio"
-                )
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, Color(0xFFE6ECF2)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Stok Tersedia: ${(animatedRatio * 100).toInt()}%",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ForestGreenPrimary
-                            )
-                            Text(
-                                text = "Terjual: ${100 - (animatedRatio * 100).toInt()}%",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DangerRed
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
+                    if (totalCount > 0) {
+                        val targetRatio = tersediaCount.toFloat() / totalCount.toFloat()
+                        val animatedRatio by animateFloatAsState(
+                            targetValue = targetRatio,
+                            animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+                            label = "stokRatio"
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         LinearProgressIndicator(
                             progress = { animatedRatio },
                             color = ForestGreenPrimary,
                             trackColor = DangerContainer,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
+                                .height(4.dp)
                                 .clip(RoundedCornerShape(50))
                         )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Tersedia ${(animatedRatio * 100).toInt()}%",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = ForestGreenPrimary
+                            )
+                            Text(
+                                text = "Terjual ${100 - (animatedRatio * 100).toInt()}%",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextSecondary
+                            )
+                        }
                     }
                 }
             }
 
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = {
-                    hewanViewModel.onSearchQueryChange(it)
-                },
-                placeholder = { Text("Cari nama atau jenis hewan...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TealAccent) },
+                onValueChange = { hewanViewModel.onSearchQueryChange(it) },
+                placeholder = { Text("Cari nama atau jenis hewan...", fontSize = 14.sp, color = TextSecondary) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp)) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = {
-                            hewanViewModel.onSearchQueryChange("")
-                        }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Hapus Pencarian", tint = TextSecondary)
+                        IconButton(onClick = { hewanViewModel.onSearchQueryChange("") }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Hapus Pencarian", tint = TextSecondary, modifier = Modifier.size(18.dp))
                         }
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = Color.White,
                     focusedContainerColor = Color.White,
-                    focusedBorderColor = TealAccent,
-                    unfocusedBorderColor = Color(0xFFDCE3EB)
+                    focusedBorderColor = SlatePrimary,
+                    unfocusedBorderColor = BorderSubtle
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp)
+                    .padding(bottom = 10.dp)
             )
 
-            // Filter Chip Status Multi-Warna (Semua / Tersedia / Terjual)
+            // Segmented Filter Minimalis (Semua | Tersedia | Terjual)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(bottom = 10.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SurfaceMuted)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 listOf("Semua", "Tersedia", "Terjual").forEach { statusOption ->
                     val selected = selectedStatusFilter == statusOption
-                    val (chipBg, chipText) = when (statusOption) {
-                        "Tersedia" -> ForestGreenContainer to ForestGreenPrimary
-                        "Terjual" -> DangerContainer to DangerRed
-                        else -> TealContainer to TealAccent
-                    }
-                    FilterChip(
-                        selected = selected,
-                        onClick = { hewanViewModel.onStatusFilterChange(statusOption) },
-                        label = {
-                            Text(
-                                text = statusOption,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        },
-                        leadingIcon = if (selected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else null,
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Color.White,
-                            selectedContainerColor = chipBg,
-                            selectedLabelColor = chipText,
-                            selectedLeadingIconColor = chipText
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = Color(0xFFDCE3EB),
-                            selectedBorderColor = chipText
-                        )
+                    val bg by animateColorAsState(
+                        targetValue = if (selected) Color.White else Color.Transparent,
+                        animationSpec = tween(220),
+                        label = "segBg"
                     )
+                    val textColor by animateColorAsState(
+                        targetValue = if (selected) SlatePrimary else TextSecondary,
+                        animationSpec = tween(220),
+                        label = "segText"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(bg)
+                            .clickable { hewanViewModel.onStatusFilterChange(statusOption) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = statusOption,
+                            fontSize = 13.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = textColor
+                        )
+                    }
                 }
             }
 
@@ -415,9 +397,7 @@ fun HomeKatalogScreen(
 private fun DashboardStatCard(
     title: String,
     count: Int,
-    icon: ImageVector,
     accentColor: Color,
-    containerColor: Color,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -427,82 +407,43 @@ private fun DashboardStatCard(
         animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
         label = "statCount"
     )
-    val cardScale by animateFloatAsState(
-        targetValue = if (isSelected) 1.04f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "statScale"
-    )
-    val cardBg by animateColorAsState(
-        targetValue = if (isSelected) containerColor.copy(alpha = 0.35f) else Color.White,
-        animationSpec = tween(250),
+    val bg by animateColorAsState(
+        targetValue = if (isSelected) SurfaceMuted else Color.Transparent,
+        animationSpec = tween(220),
         label = "statBg"
     )
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp),
-        border = if (isSelected) BorderStroke(1.5.dp, accentColor) else BorderStroke(1.dp, Color(0xFFEAF0F6)),
+    Column(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = cardScale
-                scaleY = cardScale
-            }
+            .clip(RoundedCornerShape(10.dp))
+            .background(bg)
             .clickable { onClick() }
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(containerColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = animatedCount.toString(),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = accentColor
-            )
-            Text(
-                text = title,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextSecondary
-            )
-        }
+        Text(
+            text = animatedCount.toString(),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = accentColor
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = title,
+            fontSize = 11.sp,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (isSelected) TextPrimary else TextSecondary
+        )
     }
 }
 
 @Composable
 private fun HewanItemCard(hewan: Hewan, onClick: () -> Unit) {
-    val palette = listOf(
-        ForestGreenContainer to ForestGreenPrimary,
-        TealContainer to TealAccent,
-        AmberContainer to AmberAccent,
-        IndigoContainer to IndigoAccent
-    )
-    val colorIndex = kotlin.math.abs(hewan.jenisHewan.lowercase().hashCode()) % palette.size
-    val (avatarBg, avatarFg) = palette[colorIndex]
-
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, Color(0xFFEAF0F6)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, BorderSubtle),
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
@@ -510,79 +451,52 @@ private fun HewanItemCard(hewan: Hewan, onClick: () -> Unit) {
     ) {
         Row(
             modifier = Modifier
-                .padding(14.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(15.dp))
-                    .background(avatarBg),
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SurfaceMuted),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = hewan.namaHewan.take(1).uppercase(),
-                    color = avatarFg,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp
+                    color = SlatePrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp
                 )
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = hewan.namaHewan,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        color = TextPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    StatusBadge(status = hewan.status)
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
                 Text(
-                    text = "${hewan.jenisHewan} • Lahir: ${ValidationUtils.formatTanggalDisplay(hewan.tanggalLahir)}",
-                    fontSize = 13.sp,
+                    text = hewan.namaHewan,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "${hewan.jenisHewan} • ${ValidationUtils.formatTanggalDisplay(hewan.tanggalLahir)}",
+                    fontSize = 12.sp,
                     color = TextSecondary
                 )
+            }
 
-                Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(AmberContainer.copy(alpha = 0.7f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = ValidationUtils.formatRupiah(hewan.harga),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = Color(0xFF92400E)
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = TealAccent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = ValidationUtils.formatRupiah(hewan.harga),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                StatusBadge(status = hewan.status)
             }
         }
     }
@@ -833,90 +747,84 @@ fun DetailHewanScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Hero Banner Detail Bergradient
+                    // Ringkasan Detail Minimalis
                     Card(
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        border = BorderStroke(1.dp, BorderSubtle),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Box(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(EmeraldHeaderStart, TealHeaderEnd)
-                                    )
-                                )
-                                .padding(20.dp)
+                                .padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    modifier = Modifier.weight(1f)
+                                Box(
+                                    modifier = Modifier
+                                        .size(50.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(SurfaceMuted),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(56.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(Color.White.copy(alpha = 0.2f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = item.namaHewan.take(1).uppercase(),
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = AmberContainer
-                                        )
-                                    }
-                                    Column {
-                                        Text(
-                                            text = item.namaHewan,
-                                            fontSize = 21.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White
-                                        )
-                                        Text(
-                                            text = item.jenisHewan,
-                                            fontSize = 14.sp,
-                                            color = Color.White.copy(alpha = 0.85f)
-                                        )
-                                    }
+                                    Text(
+                                        text = item.namaHewan.take(1).uppercase(),
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = SlatePrimary
+                                    )
                                 }
-                                StatusBadge(status = item.status)
+                                Column {
+                                    Text(
+                                        text = item.namaHewan,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = item.jenisHewan,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextSecondary
+                                    )
+                                }
                             }
+                            StatusBadge(status = item.status)
                         }
                     }
 
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        border = BorderStroke(1.dp, Color(0xFFE6ECF2)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        border = BorderStroke(1.dp, BorderSubtle),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             DetailInfoRow(
                                 icon = Icons.Default.Category,
                                 label = "Jenis Hewan",
                                 value = item.jenisHewan,
-                                iconTint = TealAccent,
-                                iconBg = TealContainer
+                                iconTint = TextSecondary,
+                                iconBg = SurfaceMuted
                             )
+                            HorizontalDivider(color = BorderSubtle)
                             DetailInfoRow(
                                 icon = Icons.Default.Cake,
                                 label = "Tanggal Lahir",
                                 value = ValidationUtils.formatTanggalDisplay(item.tanggalLahir),
-                                iconTint = AmberAccent,
-                                iconBg = AmberContainer
+                                iconTint = TextSecondary,
+                                iconBg = SurfaceMuted
                             )
+                            HorizontalDivider(color = BorderSubtle)
                             DetailInfoRow(
                                 icon = Icons.Default.Payments,
                                 label = "Harga Jual",
@@ -934,15 +842,15 @@ fun DetailHewanScreen(
                     ) {
                         Button(
                             onClick = { onNavigateToEdit(item.id) },
-                            colors = ButtonDefaults.buttonColors(containerColor = TealAccent),
-                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SlatePrimary),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(50.dp)
+                                .height(48.dp)
                         ) {
                             Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Edit Data", fontWeight = FontWeight.SemiBold)
+                            Text("Edit", fontWeight = FontWeight.SemiBold)
                         }
 
                         OutlinedButton(
@@ -950,16 +858,16 @@ fun DetailHewanScreen(
                                 isDeleteConfirmed = false
                                 showDeleteDialog = true
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed),
-                            border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, BorderSubtle),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(50.dp)
+                                .height(48.dp)
                         ) {
                             Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Hapus Data", fontWeight = FontWeight.SemiBold)
+                            Text("Hapus", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
