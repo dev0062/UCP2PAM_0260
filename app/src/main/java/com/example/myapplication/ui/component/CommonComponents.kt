@@ -32,26 +32,34 @@ import com.example.myapplication.utils.ValidationUtils
 fun StatusBadge(status: String) {
     val isTersedia = status.equals("Tersedia", ignoreCase = true)
     val bgColor by animateColorAsState(
-        targetValue = if (isTersedia) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
+        targetValue = if (isTersedia) Color(0xFFECFDF5) else Color(0xFFFEF2F2),
         animationSpec = tween(300),
         label = "statusBg"
     )
     val textColor by animateColorAsState(
-        targetValue = if (isTersedia) Color(0xFF166534) else Color(0xFF991B1B),
+        targetValue = if (isTersedia) Color(0xFF15803D) else Color(0xFFDC2626),
         animationSpec = tween(300),
         label = "statusText"
     )
 
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(8.dp))
             .background(bgColor)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = 9.dp, vertical = 4.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(RoundedCornerShape(50))
+                .background(textColor)
+        )
         Text(
-            text = status,
+            text = if (isTersedia) "Tersedia" else "Terjual",
             color = textColor,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold
         )
     }

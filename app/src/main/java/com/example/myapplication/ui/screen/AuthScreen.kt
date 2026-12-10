@@ -88,72 +88,60 @@ fun LoginScreen(
             .fillMaxSize()
             .background(SoftBackground)
             .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.Start
     ) {
+        Spacer(modifier = Modifier.height(24.dp))
+
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(EmeraldHeaderStart, TealHeaderEnd)
-                    )
-                )
-                .padding(top = 56.dp, bottom = 44.dp, start = 24.dp, end = 24.dp),
+                .size(52.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
+                .clip(RoundedCornerShape(14.dp))
+                .background(ForestGreenContainer),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(78.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        }
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Pets,
-                        contentDescription = null,
-                        tint = AmberContainer,
-                        modifier = Modifier.size(40.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = "Masuk ke TernakKU",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Sistem Manajemen Katalog Peternakan",
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.Pets,
+                contentDescription = null,
+                tint = ForestGreenPrimary,
+                modifier = Modifier.size(26.dp)
+            )
         }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "Masuk ke TernakKU",
+            style = MaterialTheme.typography.headlineMedium,
+            color = TextPrimary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Kelola katalog hewan ternak Anda dengan rapi.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
 
         AnimatedVisibility(
             visible = isVisible,
-            enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 5 }
+            enter = fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 6 }
         ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .offset(y = (-22).dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Card(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                border = BorderStroke(1.dp, Color(0xFFE6ECF2)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = BorderStroke(1.dp, BorderSubtle),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -168,10 +156,14 @@ fun LoginScreen(
                             authViewModel.clearError()
                         },
                         label = { Text("Email") },
-                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TealAccent) },
+                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TextSecondary) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = SlatePrimary,
+                            unfocusedBorderColor = BorderSubtle
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -183,7 +175,7 @@ fun LoginScreen(
                             authViewModel.clearError()
                         },
                         label = { Text("Password") },
-                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = AmberAccent) },
+                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextSecondary) },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
@@ -197,6 +189,10 @@ fun LoginScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = SlatePrimary,
+                            unfocusedBorderColor = BorderSubtle
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -208,7 +204,7 @@ fun LoginScreen(
                         Text(
                             text = errorMessage.orEmpty(),
                             color = DangerRed,
-                            fontSize = 13.sp
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
 
@@ -226,8 +222,8 @@ fun LoginScreen(
                             authViewModel.login(email = email.trim(), password = password)
                         },
                         enabled = !isLoading,
-                        colors = ButtonDefaults.buttonColors(containerColor = TealAccent),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = SlatePrimary),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
@@ -239,19 +235,19 @@ fun LoginScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("Masuk Sekarang", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Masuk", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Text(
                 text = buildAnnotatedString {
                     append("Belum punya akun? ")
-                    withStyle(SpanStyle(color = AmberAccent, fontWeight = FontWeight.Bold)) {
-                        append("Daftar di sini")
+                    withStyle(SpanStyle(color = ForestGreenPrimary, fontWeight = FontWeight.SemiBold)) {
+                        append("Daftar")
                     }
                 },
                 fontSize = 14.sp,
@@ -316,77 +312,65 @@ fun RegisterScreen(
             .fillMaxSize()
             .background(SoftBackground)
             .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.Start
     ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(TealHeaderEnd, EmeraldHeaderStart)
-                    )
-                )
-                .padding(top = 48.dp, bottom = 42.dp, start = 24.dp, end = 24.dp),
+                .size(48.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
+                .clip(RoundedCornerShape(14.dp))
+                .background(TealContainer),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        }
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PersonAdd,
-                        contentDescription = null,
-                        tint = AmberContainer,
-                        modifier = Modifier.size(34.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "Daftar Akun Baru",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Sistem Manajemen Katalog Peternakan",
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.PersonAdd,
+                contentDescription = null,
+                tint = TealAccent,
+                modifier = Modifier.size(24.dp)
+            )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Buat Akun Baru",
+            style = MaterialTheme.typography.headlineMedium,
+            color = TextPrimary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Mulai kelola katalog peternakan TernakKU.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+
+        Spacer(modifier = Modifier.height(22.dp))
 
         AnimatedVisibility(
             visible = isVisible,
-            enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 5 }
+            enter = fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 6 }
         ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .offset(y = (-22).dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Card(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                border = BorderStroke(1.dp, Color(0xFFE6ECF2)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = BorderStroke(1.dp, BorderSubtle),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedTextField(
                         value = username,
@@ -401,7 +385,7 @@ fun RegisterScreen(
                         },
                         isError = usernameInvalidWarning,
                         label = { Text("Username") },
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = IndigoAccent) },
+                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = TextSecondary) },
                         supportingText = {
                             Text(
                                 text = if (usernameInvalidWarning) {
@@ -415,6 +399,10 @@ fun RegisterScreen(
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = SlatePrimary,
+                            unfocusedBorderColor = BorderSubtle
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -426,10 +414,14 @@ fun RegisterScreen(
                             authViewModel.clearError()
                         },
                         label = { Text("Email") },
-                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TealAccent) },
+                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = TextSecondary) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = SlatePrimary,
+                            unfocusedBorderColor = BorderSubtle
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -442,7 +434,7 @@ fun RegisterScreen(
                                 authViewModel.clearError()
                             },
                             label = { Text("Password") },
-                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = AmberAccent) },
+                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = TextSecondary) },
                             trailingIcon = {
                                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                     Icon(
@@ -456,6 +448,10 @@ fun RegisterScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = SlatePrimary,
+                                unfocusedBorderColor = BorderSubtle
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -470,7 +466,7 @@ fun RegisterScreen(
                         Text(
                             text = errorMessage.orEmpty(),
                             color = DangerRed,
-                            fontSize = 13.sp
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
 
@@ -496,8 +492,8 @@ fun RegisterScreen(
                             )
                         },
                         enabled = !isLoading,
-                        colors = ButtonDefaults.buttonColors(containerColor = ForestGreenPrimary),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = SlatePrimary),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
@@ -509,19 +505,19 @@ fun RegisterScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("Daftar Akun", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Daftar", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = buildAnnotatedString {
                     append("Sudah punya akun? ")
-                    withStyle(SpanStyle(color = TealAccent, fontWeight = FontWeight.Bold)) {
-                        append("Masuk di sini")
+                    withStyle(SpanStyle(color = ForestGreenPrimary, fontWeight = FontWeight.SemiBold)) {
+                        append("Masuk")
                     }
                 },
                 fontSize = 14.sp,
