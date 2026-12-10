@@ -1025,6 +1025,11 @@ fun FormHewanScreen(
 
     var namaHewan by remember { mutableStateOf("") }
     var namaSymbolWarning by remember { mutableStateOf(false) }
+    val jenisOptions = remember {
+        listOf("Sapi", "Kambing", "Domba", "Kerbau", "Kuda", "Ayam", "Bebek", "Kelinci", "Lainnya")
+    }
+    var jenisExpanded by remember { mutableStateOf(false) }
+    var selectedJenisOption by remember { mutableStateOf("") }
     var jenisHewan by remember { mutableStateOf("") }
     var jenisSymbolWarning by remember { mutableStateOf(false) }
     var tanggalLahirIso by remember { mutableStateOf("") }
@@ -1060,7 +1065,16 @@ fun FormHewanScreen(
             uiState.selectedHewan?.let { existing ->
                 if (existing.id == editHewanId) {
                     namaHewan = existing.namaHewan
-                    jenisHewan = existing.jenisHewan
+                    val matchedPreset = jenisOptions.firstOrNull {
+                        it != "Lainnya" && it.equals(existing.jenisHewan, ignoreCase = true)
+                    }
+                    if (matchedPreset != null) {
+                        selectedJenisOption = matchedPreset
+                        jenisHewan = matchedPreset
+                    } else {
+                        selectedJenisOption = "Lainnya"
+                        jenisHewan = existing.jenisHewan
+                    }
                     tanggalLahirIso = existing.tanggalLahir?.take(10).orEmpty()
                     hargaText = existing.harga.toString()
                     status = existing.status
@@ -1246,32 +1260,79 @@ fun FormHewanScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    OutlinedTextField(
-                        value = jenisHewan,
-                        onValueChange = { input ->
-                            val filtered = input.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }
-                            jenisSymbolWarning = filtered.length < input.length
-                            if (filtered.length <= 40) jenisHewan = filtered
-                        },
-                        isError = jenisSymbolWarning,
-                        label = { Text("Jenis Hewan") },
-                        placeholder = { Text("Contoh: Sapi / Kambing / Domba") },
-                        leadingIcon = { Icon(Icons.Default.Category, contentDescription = null, tint = TealAccent) },
-                        supportingText = {
-                            Text(
-                                text = if (jenisSymbolWarning) {
-                                    "Simbol khusus tidak diperbolehkan (hanya huruf, angka, spasi, '-')"
-                                } else {
-                                    "${jenisHewan.length}/40 karakter • Huruf, angka, spasi, '-'"
-                                },
-                                fontSize = 11.sp,
-                                color = if (jenisSymbolWarning) DangerRed else TextSecondary
-                            )
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                    ExposedDropdownMenuBox(
+                        expanded = jenisExpanded,
+                        onExpandedChange = { jenisExpanded = !jenisExpanded },
                         modifier = Modifier.fillMaxWidth()
-                    )
+                    ) {
+                        OutlinedTextField(
+                            value = selectedJenisOption,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Jenis Hewan") },
+                            placeholder = { Text("Pilih jenis hewan ternak") },
+                            leadingIcon = { Icon(Icons.Default.Category, contentDescription = null, tint = TealAccent) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = jenisExpanded) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = jenisExpanded,
+                            onDismissRequest = { jenisExpanded = false }
+                        ) {
+                            jenisOptions.forEach { option ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = if (option == "Lainnya") "Lainnya (Ketik Sendiri)" else option,
+                                            fontWeight = if (selectedJenisOption == option) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    },
+                                    onClick = {
+                                        selectedJenisOption = option
+                                        if (option != "Lainnya") {
+                                            jenisHewan = option
+                                            jenisSymbolWarning = false
+                                        } else if (jenisOptions.contains(jenisHewan)) {
+                                            jenisHewan = ""
+                                        }
+                                        jenisExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    if (selectedJenisOption == "Lainnya") {
+                        OutlinedTextField(
+                            value = jenisHewan,
+                            onValueChange = { input ->
+                                val filtered = input.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }
+                                jenisSymbolWarning = filtered.length < input.length
+                                if (filtered.length <= 40) jenisHewan = filtered
+                            },
+                            isError = jenisSymbolWarning,
+                            label = { Text("Tulis Jenis Hewan Lainnya") },
+                            placeholder = { Text("Contoh: Entok / Kalkun / Puyuh") },
+                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, tint = TealAccent) },
+                            supportingText = {
+                                Text(
+                                    text = if (jenisSymbolWarning) {
+                                        "Simbol khusus tidak diperbolehkan (hanya huruf, angka, spasi, '-')"
+                                    } else {
+                                        "${jenisHewan.length}/40 karakter • Huruf, angka, spasi, '-'"
+                                    },
+                                    fontSize = 11.sp,
+                                    color = if (jenisSymbolWarning) DangerRed else TextSecondary
+                                )
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     TanggalLahirCalendarField(
                         isoDate = tanggalLahirIso,
@@ -1280,6 +1341,7 @@ fun FormHewanScreen(
 
                     Column {
                         val parsedHarga = hargaText.toLongOrNull()
+                        val isHargaKurang = parsedHarga != null && parsedHarga < 10_000L
                         OutlinedTextField(
                             value = hargaText,
                             onValueChange = { input ->
@@ -1289,24 +1351,35 @@ fun FormHewanScreen(
                                     hargaText = digits
                                 }
                             },
+                            isError = isHargaKurang,
                             label = { Text("Harga (Rp)") },
-                            placeholder = { Text("Contoh: 15000000") },
+                            placeholder = { Text("Minimal 10000 (Contoh: 15000000)") },
                             leadingIcon = { Icon(Icons.Default.Payments, contentDescription = null, tint = AmberAccent) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             supportingText = {
-                                if (parsedHarga != null && parsedHarga > 0) {
-                                    Text(
-                                        text = "Preview: ${ValidationUtils.formatRupiah(parsedHarga)}",
-                                        fontSize = 12.sp,
-                                        color = ForestGreenPrimary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                } else {
-                                    Text(
-                                        text = "Wajib > Rp 0 (maks. Rp 2.147.483.647)",
-                                        fontSize = 11.sp,
-                                        color = TextSecondary
-                                    )
+                                when {
+                                    isHargaKurang -> {
+                                        Text(
+                                            text = "Harga minimal Rp 10.000 (harga pasar ternak termurah)",
+                                            fontSize = 11.sp,
+                                            color = DangerRed
+                                        )
+                                    }
+                                    parsedHarga != null && parsedHarga >= 10_000L -> {
+                                        Text(
+                                            text = "Preview: ${ValidationUtils.formatRupiah(parsedHarga)}",
+                                            fontSize = 12.sp,
+                                            color = ForestGreenPrimary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                    else -> {
+                                        Text(
+                                            text = "Minimal Rp 10.000 (maks. Rp 2.147.483.647)",
+                                            fontSize = 11.sp,
+                                            color = TextSecondary
+                                        )
+                                    }
                                 }
                             },
                             singleLine = true,
@@ -1397,11 +1470,11 @@ fun FormHewanScreen(
                             )
                             return@Button
                         }
-                        hargaVal == null || hargaVal <= 0 -> {
+                        hargaVal == null || hargaVal < 10_000L -> {
                             showWarning(
-                                title = "Harga Belum Valid",
-                                reason = "Nominal harga jual hewan harus diisi dan bernilai lebih dari Rp 0.",
-                                details = listOf("Masukkan angka harga dalam Rupiah tanpa titik atau koma, contoh: 15000000.")
+                                title = "Harga Belum Memenuhi Batas Minimal",
+                                reason = "Nominal harga jual hewan minimal adalah Rp 10.000.",
+                                details = listOf("Masukkan angka harga minimal 10000 dalam Rupiah tanpa titik atau koma.")
                             )
                             return@Button
                         }
@@ -1438,7 +1511,7 @@ fun FormHewanScreen(
                 enabled = !isLoading &&
                         namaHewan.trim().any { it.isLetterOrDigit() } &&
                         jenisHewan.trim().any { it.isLetterOrDigit() } &&
-                        (hargaText.toLongOrNull() ?: 0L) > 0L,
+                        (hargaText.toLongOrNull() ?: 0L) >= 10_000L,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
