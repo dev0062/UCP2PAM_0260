@@ -13,10 +13,15 @@ import kotlinx.coroutines.launch
 data class HewanUiState(
     val isLoading: Boolean = false,
     val allHewan: List<Hewan> = emptyList(),
+    val rawSearchHewan: List<Hewan> = emptyList(),
     val filteredHewan: List<Hewan> = emptyList(),
     val selectedHewan: Hewan? = null,
     val searchQuery: String = "",
+    val statusFilter: String = "Semua",
     val isOperationSuccess: Boolean = false,
+    val isDeleting: Boolean = false,
+    val deleteSuccess: Boolean = false,
+    val deleteErrorMessage: String? = null,
     val errorMessage: String? = null
 )
 
@@ -25,17 +30,19 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
     var uiState by mutableStateOf(HewanUiState())
         private set
 
-    // READ ALL
-    fun fetchAllHewan() {
+    // READ ALL (termasuk search via backend ?search=)
+    fun fetchAllHewan(query: String = uiState.searchQuery) {
         viewModelScope.launch {
             uiState = uiState.copy(isLoading = true, errorMessage = null)
-            val result = repository.getAllHewan()
+            val result = repository.getAllHewan(query)
             result.fold(
                 onSuccess = { list ->
+                    val updatedAll = if (query.isBlank()) list else uiState.allHewan
                     uiState = uiState.copy(
                         isLoading = false,
-                        allHewan = list,
-                        filteredHewan = applyFilter(list, uiState.searchQuery)
+                        allHewan = updatedAll,
+                        rawSearchHewan = list,
+                        filteredHewan = applyStatusFilter(list, uiState.statusFilter)
                     )
                 },
                 onFailure = { error ->
@@ -48,19 +55,25 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
         }
     }
 
-    // SEARCH (Filter berdasarkan nama atau jenis hewan)
+    // SEARCH (memanggil endpoint backend ?search=)
     fun onSearchQueryChange(query: String) {
+        uiState = uiState.copy(searchQuery = query)
+        fetchAllHewan(query)
+    }
+
+    // FILTER STATUS (Semua / Tersedia / Terjual)
+    fun onStatusFilterChange(status: String) {
         uiState = uiState.copy(
-            searchQuery = query,
-            filteredHewan = applyFilter(uiState.allHewan, query)
+            statusFilter = status,
+            filteredHewan = applyStatusFilter(uiState.rawSearchHewan, status)
         )
     }
 
-    private fun applyFilter(list: List<Hewan>, query: String): List<Hewan> {
-        if (query.isBlank()) return list
-        return list.filter { hewan ->
-            hewan.namaHewan.contains(query, ignoreCase = true) ||
-                    hewan.jenisHewan.contains(query, ignoreCase = true)
+    private fun applyStatusFilter(list: List<Hewan>, statusFilter: String): List<Hewan> {
+        return when (statusFilter) {
+            "Tersedia" -> list.filter { it.status.equals("tersedia", ignoreCase = true) }
+            "Terjual" -> list.filter { it.status.equals("terjual", ignoreCase = true) }
+            else -> list
         }
     }
 
@@ -146,18 +159,29 @@ class HewanViewModel(private val repository: TernakRepository) : ViewModel() {
     // DELETE
     fun deleteHewan(id: Int) {
         viewModelScope.launch {
-            uiState = uiState.copy(isLoading = true, errorMessage = null, isOperationSuccess = false)
+            uiState = uiState.copy(
+                isDeleting = true,
+                deleteSuccess = false,
+                deleteErrorMessage = null
+            )
             val result = repository.deleteHewan(id)
             result.fold(
                 onSuccess = {
-                    uiState = uiState.copy(isLoading = false, isOperationSuccess = true)
+                    uiState = uiState.copy(isDeleting = false, deleteSuccess = true)
                     fetchAllHewan()
                 },
                 onFailure = { error ->
-                    uiState = uiState.copy(isLoading = false, errorMessage = error.message)
+                    uiState = uiState.copy(
+                        isDeleting = false,
+                        deleteErrorMessage = error.message ?: "Gagal menghapus data hewan"
+                    )
                 }
             )
         }
+    }
+
+    fun clearDeleteState() {
+        uiState = uiState.copy(deleteSuccess = false, deleteErrorMessage = null)
     }
 
     fun resetOperationState() {
