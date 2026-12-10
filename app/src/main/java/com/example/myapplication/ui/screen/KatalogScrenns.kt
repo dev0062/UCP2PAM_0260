@@ -1024,7 +1024,9 @@ fun FormHewanScreen(
     val isEditMode = editHewanId != null
 
     var namaHewan by remember { mutableStateOf("") }
+    var namaSymbolWarning by remember { mutableStateOf(false) }
     var jenisHewan by remember { mutableStateOf("") }
+    var jenisSymbolWarning by remember { mutableStateOf(false) }
     var tanggalLahirIso by remember { mutableStateOf("") }
     var hargaText by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Tersedia") }
@@ -1220,16 +1222,23 @@ fun FormHewanScreen(
                     OutlinedTextField(
                         value = namaHewan,
                         onValueChange = { input ->
-                            if (input.length <= 60) namaHewan = input
+                            val filtered = input.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }
+                            namaSymbolWarning = filtered.length < input.length
+                            if (filtered.length <= 60) namaHewan = filtered
                         },
+                        isError = namaSymbolWarning,
                         label = { Text("Nama Hewan") },
                         placeholder = { Text("Contoh: Sapi Limousin") },
                         leadingIcon = { Icon(Icons.Default.Pets, contentDescription = null, tint = ForestGreenPrimary) },
                         supportingText = {
                             Text(
-                                text = "${namaHewan.length}/60 karakter",
+                                text = if (namaSymbolWarning) {
+                                    "Simbol khusus tidak diperbolehkan (hanya huruf, angka, spasi, '-')"
+                                } else {
+                                    "${namaHewan.length}/60 karakter • Huruf, angka, spasi, '-'"
+                                },
                                 fontSize = 11.sp,
-                                color = TextSecondary
+                                color = if (namaSymbolWarning) DangerRed else TextSecondary
                             )
                         },
                         singleLine = true,
@@ -1240,16 +1249,23 @@ fun FormHewanScreen(
                     OutlinedTextField(
                         value = jenisHewan,
                         onValueChange = { input ->
-                            if (input.length <= 40) jenisHewan = input
+                            val filtered = input.filter { it.isLetterOrDigit() || it == ' ' || it == '-' }
+                            jenisSymbolWarning = filtered.length < input.length
+                            if (filtered.length <= 40) jenisHewan = filtered
                         },
+                        isError = jenisSymbolWarning,
                         label = { Text("Jenis Hewan") },
                         placeholder = { Text("Contoh: Sapi / Kambing / Domba") },
                         leadingIcon = { Icon(Icons.Default.Category, contentDescription = null, tint = TealAccent) },
                         supportingText = {
                             Text(
-                                text = "${jenisHewan.length}/40 karakter",
+                                text = if (jenisSymbolWarning) {
+                                    "Simbol khusus tidak diperbolehkan (hanya huruf, angka, spasi, '-')"
+                                } else {
+                                    "${jenisHewan.length}/40 karakter • Huruf, angka, spasi, '-'"
+                                },
                                 fontSize = 11.sp,
-                                color = TextSecondary
+                                color = if (jenisSymbolWarning) DangerRed else TextSecondary
                             )
                         },
                         singleLine = true,
@@ -1419,7 +1435,10 @@ fun FormHewanScreen(
                         )
                     }
                 },
-                enabled = !isLoading && namaHewan.isNotBlank() && jenisHewan.isNotBlank() && (hargaText.toLongOrNull() ?: 0L) > 0L,
+                enabled = !isLoading &&
+                        namaHewan.trim().any { it.isLetterOrDigit() } &&
+                        jenisHewan.trim().any { it.isLetterOrDigit() } &&
+                        (hargaText.toLongOrNull() ?: 0L) > 0L,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
