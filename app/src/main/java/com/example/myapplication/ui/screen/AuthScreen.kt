@@ -27,31 +27,40 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.myapplication.model.AuthRequest
-import com.example.myapplication.network.RetrofitClient
 import com.example.myapplication.ui.components.PasswordChecklist
 import com.example.myapplication.ui.theme.ForestGreenContainer
 import com.example.myapplication.ui.theme.ForestGreenPrimary
 import com.example.myapplication.ui.theme.TextSecondary
-import com.example.myapplication.utils.SessionManager
 import com.example.myapplication.utils.ValidationUtils
-import kotlinx.coroutines.launch
-import org.json.JSONObject
+import com.example.myapplication.viewmodel.AuthViewModel
 
 @Composable
 fun LoginScreen(
+    authViewModel: AuthViewModel,
     onLoginSuccess: () -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val sessionManager = remember { SessionManager(context) }
+    val authState = authViewModel.uiState
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    val errorMessage = localError ?: authState.errorMessage
+    val isLoading = authState.isLoading
+
+    LaunchedEffect(Unit) {
+        authViewModel.clearError()
+    }
+
+    LaunchedEffect(authState.isLoginSuccess) {
+        if (authState.isLoginSuccess) {
+            Toast.makeText(context, "Login berhasil!", Toast.LENGTH_SHORT).show()
+            onLoginSuccess()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -107,7 +116,8 @@ fun LoginScreen(
                     value = email,
                     onValueChange = {
                         email = it
-                        errorMessage = null
+                        localError = null
+                        authViewModel.clearError()
                     },
                     label = { Text("Email") },
                     leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
@@ -121,7 +131,8 @@ fun LoginScreen(
                     value = password,
                     onValueChange = {
                         password = it
-                        errorMessage = null
+                        localError = null
+                        authViewModel.clearError()
                     },
                     label = { Text("Password") },
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
@@ -151,38 +162,15 @@ fun LoginScreen(
                 Button(
                     onClick = {
                         if (!ValidationUtils.isValidEmail(email)) {
-                            errorMessage = "Masukkan alamat email yang valid"
+                            localError = "Masukkan alamat email yang valid"
                             return@Button
                         }
                         if (password.isBlank()) {
-                            errorMessage = "Password wajib diisi"
+                            localError = "Password wajib diisi"
                             return@Button
                         }
-                        scope.launch {
-                            isLoading = true
-                            errorMessage = null
-                            try {
-                                val response = RetrofitClient.instance.login(
-                                    AuthRequest(email = email.trim(), password = password)
-                                )
-                                if (response.isSuccessful && response.body()?.token != null) {
-                                    sessionManager.saveToken(response.body()!!.token!!)
-                                    Toast.makeText(context, "Login berhasil!", Toast.LENGTH_SHORT).show()
-                                    onLoginSuccess()
-                                } else {
-                                    val errBody = response.errorBody()?.string()
-                                    errorMessage = try {
-                                        JSONObject(errBody ?: "").optString("message", "Email atau password salah")
-                                    } catch (e: Exception) {
-                                        "Login gagal (${response.code()})"
-                                    }
-                                }
-                            } catch (e: Exception) {
-                                errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
-                            } finally {
-                                isLoading = false
-                            }
-                        }
+                        localError = null
+                        authViewModel.login(email = email.trim(), password = password)
                     },
                     enabled = !isLoading,
                     shape = RoundedCornerShape(12.dp),
@@ -220,20 +208,35 @@ fun LoginScreen(
 
 @Composable
 fun RegisterScreen(
+    authViewModel: AuthViewModel,
     onRegisterSuccess: () -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val authState = authViewModel.uiState
 
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var localError by remember { mutableStateOf<String?>(null) }
 
+    val errorMessage = localError ?: authState.errorMessage
+    val isLoading = authState.isLoading
     val passwordValidation = remember(password) { ValidationUtils.validatePassword(password) }
+
+    LaunchedEffect(Unit) {
+        authViewModel.clearError()
+        authViewModel.resetRegisterState()
+    }
+
+    LaunchedEffect(authState.isRegisterSuccess) {
+        if (authState.isRegisterSuccess) {
+            Toast.makeText(context, "Registrasi berhasil! Silakan masuk.", Toast.LENGTH_SHORT).show()
+            authViewModel.resetRegisterState()
+            onRegisterSuccess()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -288,7 +291,8 @@ fun RegisterScreen(
                     value = username,
                     onValueChange = {
                         username = it
-                        errorMessage = null
+                        localError = null
+                        authViewModel.clearError()
                     },
                     label = { Text("Username") },
                     leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
@@ -301,7 +305,8 @@ fun RegisterScreen(
                     value = email,
                     onValueChange = {
                         email = it
-                        errorMessage = null
+                        localError = null
+                        authViewModel.clearError()
                     },
                     label = { Text("Email") },
                     leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
@@ -316,7 +321,8 @@ fun RegisterScreen(
                         value = password,
                         onValueChange = {
                             password = it
-                            errorMessage = null
+                            localError = null
+                            authViewModel.clearError()
                         },
                         label = { Text("Password") },
                         leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
@@ -349,45 +355,23 @@ fun RegisterScreen(
                 Button(
                     onClick = {
                         if (username.trim().length < 3) {
-                            errorMessage = "Username minimal 3 karakter"
+                            localError = "Username minimal 3 karakter"
                             return@Button
                         }
                         if (!ValidationUtils.isValidEmail(email)) {
-                            errorMessage = "Format email tidak valid"
+                            localError = "Format email tidak valid"
                             return@Button
                         }
                         if (!passwordValidation.isValid) {
-                            errorMessage = "Password belum memenuhi seluruh kriteria keamanan"
+                            localError = "Password belum memenuhi seluruh kriteria keamanan"
                             return@Button
                         }
-                        scope.launch {
-                            isLoading = true
-                            errorMessage = null
-                            try {
-                                val response = RetrofitClient.instance.register(
-                                    AuthRequest(
-                                        username = username.trim(),
-                                        email = email.trim(),
-                                        password = password
-                                    )
-                                )
-                                if (response.isSuccessful) {
-                                    Toast.makeText(context, "Registrasi berhasil! Silakan masuk.", Toast.LENGTH_SHORT).show()
-                                    onRegisterSuccess()
-                                } else {
-                                    val errBody = response.errorBody()?.string()
-                                    errorMessage = try {
-                                        JSONObject(errBody ?: "").optString("message", "Registrasi gagal")
-                                    } catch (e: Exception) {
-                                        "Registrasi gagal (${response.code()})"
-                                    }
-                                }
-                            } catch (e: Exception) {
-                                errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
-                            } finally {
-                                isLoading = false
-                            }
-                        }
+                        localError = null
+                        authViewModel.register(
+                            username = username.trim(),
+                            email = email.trim(),
+                            password = password
+                        )
                     },
                     enabled = !isLoading,
                     shape = RoundedCornerShape(12.dp),
