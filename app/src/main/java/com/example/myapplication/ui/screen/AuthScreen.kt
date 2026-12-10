@@ -1,6 +1,13 @@
 package com.example.myapplication.ui.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -51,8 +59,21 @@ fun LoginScreen(
     val errorMessage = localError ?: authState.errorMessage
     val isLoading = authState.isLoading
 
+    var isVisible by remember { mutableStateOf(false) }
+    val infiniteTransition = rememberInfiniteTransition(label = "loginPulse")
+    val iconScale by infiniteTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "loginIconScale"
+    )
+
     LaunchedEffect(Unit) {
         authViewModel.clearError()
+        isVisible = true
     }
 
     LaunchedEffect(authState.isLoginSuccess) {
@@ -84,6 +105,10 @@ fun LoginScreen(
                 Box(
                     modifier = Modifier
                         .size(78.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
@@ -113,6 +138,10 @@ fun LoginScreen(
             }
         }
 
+        AnimatedVisibility(
+            visible = isVisible,
+            enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 5 }
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -171,9 +200,13 @@ fun LoginScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    errorMessage?.let {
+                    AnimatedVisibility(
+                        visible = errorMessage != null,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
                         Text(
-                            text = it,
+                            text = errorMessage.orEmpty(),
                             color = DangerRed,
                             fontSize = 13.sp
                         )
@@ -228,6 +261,7 @@ fun LoginScreen(
                     .padding(8.dp)
             )
         }
+        }
     }
 }
 
@@ -250,9 +284,22 @@ fun RegisterScreen(
     val isLoading = authState.isLoading
     val passwordValidation = remember(password) { ValidationUtils.validatePassword(password) }
 
+    var isVisible by remember { mutableStateOf(false) }
+    val infiniteTransition = rememberInfiniteTransition(label = "regPulse")
+    val iconScale by infiniteTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "regIconScale"
+    )
+
     LaunchedEffect(Unit) {
         authViewModel.clearError()
         authViewModel.resetRegisterState()
+        isVisible = true
     }
 
     LaunchedEffect(authState.isRegisterSuccess) {
@@ -285,6 +332,10 @@ fun RegisterScreen(
                 Box(
                     modifier = Modifier
                         .size(72.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
@@ -314,6 +365,10 @@ fun RegisterScreen(
             }
         }
 
+        AnimatedVisibility(
+            visible = isVisible,
+            enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 5 }
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -390,9 +445,13 @@ fun RegisterScreen(
                         PasswordChecklist(validation = passwordValidation)
                     }
 
-                    errorMessage?.let {
+                    AnimatedVisibility(
+                        visible = errorMessage != null,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
                         Text(
-                            text = it,
+                            text = errorMessage.orEmpty(),
                             color = DangerRed,
                             fontSize = 13.sp
                         )
@@ -454,6 +513,7 @@ fun RegisterScreen(
                     .clickable { onNavigateToLogin() }
                     .padding(8.dp)
             )
+        }
         }
     }
 }

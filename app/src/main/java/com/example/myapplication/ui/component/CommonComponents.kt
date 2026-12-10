@@ -1,5 +1,10 @@
 package com.example.myapplication.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,8 +31,16 @@ import com.example.myapplication.utils.ValidationUtils
 @Composable
 fun StatusBadge(status: String) {
     val isTersedia = status.equals("Tersedia", ignoreCase = true)
-    val bgColor = if (isTersedia) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)
-    val textColor = if (isTersedia) Color(0xFF166534) else Color(0xFF991B1B)
+    val bgColor by animateColorAsState(
+        targetValue = if (isTersedia) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
+        animationSpec = tween(300),
+        label = "statusBg"
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (isTersedia) Color(0xFF166534) else Color(0xFF991B1B),
+        animationSpec = tween(300),
+        label = "statusText"
+    )
 
     Box(
         modifier = Modifier
@@ -60,18 +74,34 @@ fun PasswordChecklist(validation: PasswordValidationResult) {
 
 @Composable
 private fun PasswordRuleRow(met: Boolean, text: String) {
+    val iconScale by animateFloatAsState(
+        targetValue = if (met) 1.15f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "ruleScale"
+    )
+    val tintColor by animateColorAsState(
+        targetValue = if (met) ForestGreenPrimary else TextSecondary,
+        animationSpec = tween(250),
+        label = "ruleColor"
+    )
+
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = if (met) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
             contentDescription = null,
-            tint = if (met) ForestGreenPrimary else TextSecondary,
-            modifier = Modifier.size(16.dp)
+            tint = tintColor,
+            modifier = Modifier
+                .size(16.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = text,
             fontSize = 12.sp,
-            color = if (met) ForestGreenPrimary else TextSecondary,
+            color = tintColor,
             fontWeight = if (met) FontWeight.Medium else FontWeight.Normal
         )
     }
