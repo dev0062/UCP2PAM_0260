@@ -85,7 +85,26 @@ fun TanggalLahirCalendarField(
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     val initialMillis = remember(isoDate) { ValidationUtils.isoDateToMillis(isoDate) }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+    val today = remember { java.time.LocalDate.now() }
+    val todayEndMillis = remember(today) {
+        today.atTime(23, 59, 59)
+            .atZone(java.time.ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+    }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initialMillis,
+        yearRange = 1990..today.year,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                return utcTimeMillis <= todayEndMillis
+            }
+
+            override fun isSelectableYear(year: Int): Boolean {
+                return year <= today.year
+            }
+        }
+    )
 
     Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -94,6 +113,13 @@ fun TanggalLahirCalendarField(
             readOnly = true,
             label = { Text("Tanggal Lahir") },
             placeholder = { Text("Ketuk untuk memilih tanggal") },
+            supportingText = {
+                Text(
+                    text = "Hanya tanggal hari ini atau sebelumnya yang dapat dipilih",
+                    fontSize = 11.sp,
+                    color = TextSecondary
+                )
+            },
             trailingIcon = {
                 IconButton(onClick = { showDatePicker = true }) {
                     Icon(
@@ -120,7 +146,9 @@ fun TanggalLahirCalendarField(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            onDateSelected(ValidationUtils.millisToIsoDate(millis))
+                            if (millis <= todayEndMillis) {
+                                onDateSelected(ValidationUtils.millisToIsoDate(millis))
+                            }
                         }
                         showDatePicker = false
                     }
