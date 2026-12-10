@@ -1,6 +1,12 @@
 package com.example.myapplication.ui.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -93,6 +100,26 @@ fun HomeKatalogScreen(
         )
     }
 
+    val headerPulse = rememberInfiniteTransition(label = "headerPulse")
+    val headerIconScale by headerPulse.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "headerIconScale"
+    )
+    val emptyFloatOffset by headerPulse.animateFloat(
+        initialValue = -6f,
+        targetValue = 6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "emptyFloat"
+    )
+
     Scaffold(
         containerColor = SoftBackground,
         topBar = {
@@ -119,6 +146,10 @@ fun HomeKatalogScreen(
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
+                                .graphicsLayer {
+                                    scaleX = headerIconScale
+                                    scaleY = headerIconScale
+                                }
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color.White.copy(alpha = 0.18f)),
                             contentAlignment = Alignment.Center
@@ -216,9 +247,14 @@ fun HomeKatalogScreen(
                 )
             }
 
-            // Progress Bar Rasio Ketersediaan Ternak
+            // Progress Bar Rasio Ketersediaan Ternak (Beranimasi)
             if (totalCount > 0) {
-                val tersediaRatio = tersediaCount.toFloat() / totalCount.toFloat()
+                val targetRatio = tersediaCount.toFloat() / totalCount.toFloat()
+                val animatedRatio by animateFloatAsState(
+                    targetValue = targetRatio,
+                    animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+                    label = "stokRatio"
+                )
                 Card(
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -233,13 +269,13 @@ fun HomeKatalogScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Stok Tersedia: ${(tersediaRatio * 100).toInt()}%",
+                                text = "Stok Tersedia: ${(animatedRatio * 100).toInt()}%",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ForestGreenPrimary
                             )
                             Text(
-                                text = "Terjual: ${100 - (tersediaRatio * 100).toInt()}%",
+                                text = "Terjual: ${100 - (animatedRatio * 100).toInt()}%",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = DangerRed
@@ -247,7 +283,7 @@ fun HomeKatalogScreen(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         LinearProgressIndicator(
-                            progress = { tersediaRatio },
+                            progress = { animatedRatio },
                             color = ForestGreenPrimary,
                             trackColor = DangerContainer,
                             modifier = Modifier
@@ -346,10 +382,12 @@ fun HomeKatalogScreen(
                         Icon(
                             imageVector = Icons.Default.Inventory2,
                             contentDescription = null,
-                            tint = TextSecondary,
-                            modifier = Modifier.size(56.dp)
+                            tint = TealAccent.copy(alpha = 0.7f),
+                            modifier = Modifier
+                                .size(58.dp)
+                                .graphicsLayer { translationY = emptyFloatOffset }
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = if (selectedStatusFilter == "Semua") "Belum ada data hewan ternak" else "Tidak ada hewan dengan status $selectedStatusFilter",
                             color = TextSecondary,
@@ -363,7 +401,9 @@ fun HomeKatalogScreen(
                     contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
                     items(displayedHewanList, key = { it.id }) { hewan ->
-                        HewanItemCard(hewan = hewan, onClick = { onNavigateToDetail(hewan.id) })
+                        Box(modifier = Modifier.animateItem()) {
+                            HewanItemCard(hewan = hewan, onClick = { onNavigateToDetail(hewan.id) })
+                        }
                     }
                 }
             }
@@ -382,12 +422,33 @@ private fun DashboardStatCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val animatedCount by animateIntAsState(
+        targetValue = count,
+        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "statCount"
+    )
+    val cardScale by animateFloatAsState(
+        targetValue = if (isSelected) 1.04f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "statScale"
+    )
+    val cardBg by animateColorAsState(
+        targetValue = if (isSelected) containerColor.copy(alpha = 0.35f) else Color.White,
+        animationSpec = tween(250),
+        label = "statBg"
+    )
+
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
         elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp),
-        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, accentColor) else null,
-        modifier = modifier.clickable { onClick() }
+        border = if (isSelected) BorderStroke(1.5.dp, accentColor) else BorderStroke(1.dp, Color(0xFFEAF0F6)),
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+            }
+            .clickable { onClick() }
     ) {
         Column(
             modifier = Modifier
@@ -411,7 +472,7 @@ private fun DashboardStatCard(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = count.toString(),
+                text = animatedCount.toString(),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = accentColor
@@ -444,6 +505,7 @@ private fun HewanItemCard(hewan: Hewan, onClick: () -> Unit) {
         border = BorderStroke(1.dp, Color(0xFFEAF0F6)),
         modifier = Modifier
             .fillMaxWidth()
+            .animateContentSize()
             .clickable { onClick() }
     ) {
         Row(
@@ -719,6 +781,26 @@ fun DetailHewanScreen(
         )
     }
 
+    val headerPulse = rememberInfiniteTransition(label = "headerPulse")
+    val headerIconScale by headerPulse.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "headerIconScale"
+    )
+    val emptyFloatOffset by headerPulse.animateFloat(
+        initialValue = -6f,
+        targetValue = 6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "emptyFloat"
+    )
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -738,6 +820,12 @@ fun DetailHewanScreen(
             }
         } else {
             hewan?.let { item ->
+                var detailVisible by remember(item.id) { mutableStateOf(false) }
+                LaunchedEffect(item.id) { detailVisible = true }
+                AnimatedVisibility(
+                    visible = detailVisible,
+                    enter = fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 6 }
+                ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -874,6 +962,7 @@ fun DetailHewanScreen(
                             Text("Hapus Data", fontWeight = FontWeight.SemiBold)
                         }
                     }
+                }
                 }
             }
         }
@@ -1071,6 +1160,26 @@ fun FormHewanScreen(
             containerColor = Color.White
         )
     }
+
+    val headerPulse = rememberInfiniteTransition(label = "headerPulse")
+    val headerIconScale by headerPulse.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "headerIconScale"
+    )
+    val emptyFloatOffset by headerPulse.animateFloat(
+        initialValue = -6f,
+        targetValue = 6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "emptyFloat"
+    )
 
     Scaffold(
         topBar = {
