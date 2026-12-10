@@ -116,6 +116,12 @@ fun TanggalLahirCalendarField(
     var showDatePicker by remember { mutableStateOf(false) }
     val initialMillis = remember(isoDate) { ValidationUtils.isoDateToMillis(isoDate) }
     val today = remember { java.time.LocalDate.now() }
+    val minDate = remember(today) { today.minusYears(25) }
+    val minDateMillis = remember(minDate) {
+        minDate.atStartOfDay(java.time.ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+    }
     val todayEndMillis = remember(today) {
         today.atTime(23, 59, 59)
             .atZone(java.time.ZoneOffset.UTC)
@@ -124,14 +130,14 @@ fun TanggalLahirCalendarField(
     }
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = initialMillis,
-        yearRange = 1990..today.year,
+        yearRange = minDate.year..today.year,
         selectableDates = object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                return utcTimeMillis <= todayEndMillis
+                return utcTimeMillis in minDateMillis..todayEndMillis
             }
 
             override fun isSelectableYear(year: Int): Boolean {
-                return year <= today.year
+                return year in minDate.year..today.year
             }
         }
     )
@@ -145,7 +151,7 @@ fun TanggalLahirCalendarField(
             placeholder = { Text("Ketuk untuk memilih tanggal") },
             supportingText = {
                 Text(
-                    text = "Hanya tanggal hari ini atau sebelumnya yang dapat dipilih",
+                    text = "Rentang tahun ${minDate.year} – ${today.year} (maks. hari ini)",
                     fontSize = 11.sp,
                     color = TextSecondary
                 )
