@@ -15,7 +15,14 @@ class TernakRepository(private val apiService: ApiService, private val tokenProv
             val errorBody = response.errorBody()?.string()
             if (!errorBody.isNullOrEmpty()) {
                 val jsonObject = JSONObject(errorBody)
-                jsonObject.optString("message", "Terjadi kesalahan (Kode: ${response.code()})")
+                val directMsg = jsonObject.optString("message", "")
+                if (directMsg.isNotBlank()) {
+                    directMsg
+                } else {
+                    val errorsArr = jsonObject.optJSONArray("errors")
+                    val firstErr = errorsArr?.optJSONObject(0)?.optString("msg", "")
+                    if (!firstErr.isNullOrBlank()) firstErr else "Terjadi kesalahan (Kode: ${response.code()})"
+                }
             } else {
                 "Terjadi kesalahan (Kode: ${response.code()})"
             }
@@ -53,9 +60,9 @@ class TernakRepository(private val apiService: ApiService, private val tokenProv
     }
 
     // 3. Read All Hewan
-    suspend fun getAllHewan(): Result<List<Hewan>> {
+    suspend fun getAllHewan(search: String? = null): Result<List<Hewan>> {
         return try {
-            val response = apiService.getAllHewan(authHeader)
+            val response = apiService.getAllHewan(authHeader, search?.takeIf { it.isNotBlank() })
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()!!.data ?: emptyList())
             } else {
