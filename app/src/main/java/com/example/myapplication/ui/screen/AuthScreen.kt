@@ -275,6 +275,7 @@ fun RegisterScreen(
     val authState = authViewModel.uiState
 
     var username by remember { mutableStateOf("") }
+    var usernameInvalidWarning by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -389,13 +390,29 @@ fun RegisterScreen(
                 ) {
                     OutlinedTextField(
                         value = username,
-                        onValueChange = {
-                            username = it
+                        onValueChange = { input ->
+                            val filtered = input.filter { it.isLetterOrDigit() || it == '_' }
+                            usernameInvalidWarning = filtered.length < input.length
+                            if (filtered.length <= 30) {
+                                username = filtered
+                            }
                             localError = null
                             authViewModel.clearError()
                         },
+                        isError = usernameInvalidWarning,
                         label = { Text("Username") },
                         leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = IndigoAccent) },
+                        supportingText = {
+                            Text(
+                                text = if (usernameInvalidWarning) {
+                                    "Spasi dan simbol tidak diperbolehkan (hanya huruf, angka, '_')"
+                                } else {
+                                    "Min. 3 karakter • Huruf, angka, '_' tanpa spasi"
+                                },
+                                fontSize = 11.sp,
+                                color = if (usernameInvalidWarning) DangerRed else TextSecondary
+                            )
+                        },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
